@@ -1,0 +1,11 @@
+﻿{
+  "mine": {
+    "trusted": 50.00000000,
+    "untrusted_pending": 0.00000000,
+    "immature": 5000.00000000
+  },
+  "lastprocessedblock": {
+    "hash": "33f93907fc74d643a13b623a90bed0eb03493e080ded04c2c5cc53533ec9f227",
+    "height": 101
+  }
+}

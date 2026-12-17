@@ -1,0 +1,32 @@
+﻿{
+  "amount": 1.00000000,
+  "confirmations": 0,
+  "trusted": false,
+  "txid": "31d6a064823592c347d15f17c3c5a9d823fb41cd83365d2641aa606ef7c0e4c4",
+  "wtxid": "24a574462bf624a452947e8ea08556004dc5d6eb09a4f48968072ec76fbdbaba",
+  "walletconflicts": [
+  ],
+  "mempoolconflicts": [
+  ],
+  "time": 1797496290,
+  "timereceived": 1797496290,
+  "bip125-replaceable": "yes",
+  "details": [
+    {
+      "address": "bcrt1q2kkyhjkyx9c5mv08npp4whj73gjsdfyal5dhm0",
+      "parent_descs": [
+        "wpkh([1d19914c/84h/1h/0h]tpubDCTCwvFB9U6EbWKQ5y5V22TZwyZNVjanhfkzcVf8HxfJtGgb8NtTc1JjcPXJ6ufLaJ1ghxbbQLxRoceDksWXjdVZEp8WV673uYbowYWNgHu/0/*)#0qc525su"
+      ],
+      "category": "receive",
+      "amount": 1.00000000,
+      "label": "payment",
+      "vout": 1,
+      "abandoned": false
+    }
+  ],
+  "hex": "0200000000010188afc202109fa0fd051234d70f165afed45cad2799487a670716df84f52408250000000000fdffffff02e60f102401000000160014172496254e806170459fb4bc5169207d9cdb297c00e1f5050000000016001455ac4bcac431714db1e79843575e5e8a2506a49d0247304402203899d46c5511ea45aeb8317633620372b952b0f6855d109b5899d756acc0e4bc02206c685374a45cb1b849c4d9ef2e0957aaa6567928b24570c0437960725b6557b4012103f67947cbcdb7a7b0a294b9fbf4e2ccaf5240c77062a65366097c0be412e8f320ca000000",
+  "lastprocessedblock": {
+    "hash": "71023a560c120d92bafc72d6151e7e4f2d6442e7a135d4ed360ce19f6227a380",
+    "height": 202
+  }
+}

@@ -1,0 +1,18 @@
+﻿[
+  {
+    "txid": "e5a1f3f8af01b1a21e022ae049d54f64086c808706a54a0e3ffc6bc2cec580b5",
+    "vout": 0,
+    "address": "bcrt1q0p85mrnvkl7y7hevpt06653zyfxukf5j3v63jg",
+    "label": "mining",
+    "scriptPubKey": "0014784f4d8e6cb7fc4f5f2c0adfad5222224dcb2692",
+    "amount": 50.00000000,
+    "confirmations": 101,
+    "spendable": true,
+    "solvable": true,
+    "desc": "wpkh([4c4433b7/84h/1h/0h/0/0]03f67947cbcdb7a7b0a294b9fbf4e2ccaf5240c77062a65366097c0be412e8f320)#yv055302",
+    "parent_descs": [
+      "wpkh([4c4433b7/84h/1h/0h]tpubDDh7b5LCWjLcdF8FNkFKP8f2ab61Mu3vboZaNyo3xaJyqByQz1ECUQQd6H2gmrwCnXWhr5gTocQkZPf7Lu8kBBvQ4qZRNtXtHon34cdPQeW/0/*)#3mc6mzdq"
+    ],
+    "safe": true
+  }
+]

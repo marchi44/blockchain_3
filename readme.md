@@ -1,11 +1,32 @@
-# Bitcoin duomenų analizė
-## BitcoinCore mazgo paleidimas
-- OS : Windows 11
-- bitcoind versija: v31.0.0
-- bitcoin-cli versija: v31.0.0
+# 3-oji papildoma užduotis: Bitcoin duomenų analizė
 
-### Paleidimo komandos:
-```
+Visi čia cituojami RPC atsakymai išsaugoti kataloge [`evidence/`](evidence/). README pateikia jų ištraukas ir paaiškinimus.
+
+---
+
+## 1. Aplinka
+
+| Komponentas | Reikšmė |
+|---|---|
+| OS | Windows 11 |
+| Terminalas | Windows PowerShell |
+| Bitcoin Core | **v31.0.0**, oficialus Windows leidimas (`bitcoin-31.0.0-win64-setup.exe`) |
+| `bitcoind --version` | `Bitcoin Core daemon version v31.0.0` |
+| `bitcoin-cli --version` | `Bitcoin Core RPC client version v31.0.0` |
+| Tinklas | `regtest` (vietinė testavimo grandinė) |
+| RPC prievadas | 18443 (numatytasis regtest), P2P 18444 |
+| Duomenų katalogas | `%USERPROFILE%\bitcoin-regtest-mif` |
+
+`getnetworkinfo` patvirtina tą pačią versiją: `"version": 310000`, `"subversion": "/Satoshi:31.0.0/"`. Mazgas (`bitcoind`) ir klientas (`bitcoin-cli`) yra to paties leidimo, todėl RPC komandų parametrai sutampa.
+
+---
+
+## 2. Mazgo paleidimas
+
+Windows sistemoje `-daemon` nepalaikomas, todėl `bitcoind` paleidžiamas atskirame (sumažintame) lange per `Start-Process`. Bash funkciją `rcli` atitinka PowerShell funkcija:
+
+```powershell
+$bin     = "C:\Program Files\Bitcoin\daemon"
 $lab_dir = "$env:USERPROFILE\bitcoin-regtest-mif"
 New-Item -ItemType Directory -Force $lab_dir | Out-Null
 
@@ -15,96 +36,49 @@ function rcli { & "$bin\bitcoin-cli.exe" -regtest "-datadir=$lab_dir" @args }
 rcli -rpcwait getblockchaininfo
 ```
 
-### Blockchain info:
-```
+- `-regtest` paleidžia tikrą Bitcoin Core mazgą su privačia grandine, kurioje blokus galima kurti akimirksniu. Mainnet istorijos (>600 GB) siųstis nereikia.
+- `-datadir` laiko visą laboratorijos būseną (grandinę, pinigines, `.cookie`) atskirame kataloge, nepriklausomai nuo pagrindinio Bitcoin katalogo.
+- `rcli` kiekvienai komandai perduoda tą patį tinklą ir katalogą, todėl klientas tuo pačiu OS vartotoju perskaito mazgo `regtest\.cookie` ir prisijungia be atskiro slaptažodžio.
+- `-rpcwait` laukia, kol mazgas bus pasiruošęs priimti RPC užklausas.
+
+### 2.1 Paleidimo patikra
+
+**`getblockchaininfo`** ([`evidence/01_blockchaininfo.json`](evidence/01_blockchaininfo.json)):
+
+```json
 {
   "chain": "regtest",
   "blocks": 0,
   "headers": 0,
   "bestblockhash": "0f9188f13cb7b2c71f2a335e3a4fc328bf5beb436012afca590b1a11466e2206",
   "bits": "207fffff",
-  "target": "7fffff0000000000000000000000000000000000000000000000000000000000",
   "difficulty": 4.656542373906925e-10,
   "time": 1296688602,
-  "mediantime": 1296688602,
-  "verificationprogress": 1.996795857501627e-06,
   "initialblockdownload": true,
-  "chainwork": "0000000000000000000000000000000000000000000000000000000000000002",
-  "size_on_disk": 293,
-  "pruned": false,
-  "warnings": [
-  ]
-}
-
-rcli getconnectioncount -> 0
-
-rcli getnetworkinfo ->:
-{
-  "version": 310000,
-  "subversion": "/Satoshi:31.0.0/",
-  "protocolversion": 70016,
-  "localservices": "0000000000000c09",
-  "localservicesnames": [
-    "NETWORK",
-    "WITNESS",
-    "NETWORK_LIMITED",
-    "P2P_V2"
-  ],
-  "localrelay": true,
-  "timeoffset": 0,
-  "networkactive": true,
-  "connections": 0,
-  "connections_in": 0,
-  "connections_out": 0,
-  "networks": [
-    {
-      "name": "ipv4",
-      "limited": false,
-      "reachable": true,
-      "proxy": "",
-      "proxy_randomize_credentials": false
-    },
-    {
-      "name": "ipv6",
-      "limited": false,
-      "reachable": true,
-      "proxy": "",
-      "proxy_randomize_credentials": false
-    },
-    {
-      "name": "onion",
-      "limited": true,
-      "reachable": false,
-      "proxy": "",
-      "proxy_randomize_credentials": false
-    },
-    {
-      "name": "i2p",
-      "limited": true,
-      "reachable": false,
-      "proxy": "",
-      "proxy_randomize_credentials": false
-    },
-    {
-      "name": "cjdns",
-      "limited": true,
-      "reachable": false,
-      "proxy": "",
-      "proxy_randomize_credentials": false
-    }
-  ],
-  "relayfee": 0.00000100,
-  "incrementalfee": 0.00000100,
-  "warnings": [
-  ]
-
-  localadresses pašalinti dėl privatumo apsaugos
+  "pruned": false
 }
 ```
 
-## Regtest laboratorija
-### Piniginių tinkle sukūrimas
-```
+| Laukas | Reikšmė | Paaiškinimas |
+|---|---|---|
+| `chain` | `regtest` | Aktyvus tinklas tikrinamas būtent čia, o ne pagal versiją ar prievadą. |
+| `blocks`, `headers` | 0, 0 | Grandinėje tik **genesis blokas** (aukštis 0). Jis įrašytas Bitcoin Core kode, todėl visi regtest mazgai prasideda nuo to paties bloko. |
+| `bestblockhash` | `0f9188f1…2206` | Standartinio regtest genesis bloko maiša. |
+| `time` | 1296688602 | 2011-02-03, genesis bloko laiko žyma. Todėl grandinė atrodo „sena“. |
+| `bits` / `difficulty` | `207fffff` / ≈0 | Lengviausias galimas sudėtingumas: bet koks procesorius bloką „iškasa“ akimirksniu. |
+| `initialblockdownload` | `true` | Mazgas laiko save „besivejančiu“, nes naujausio bloko laikas labai senas. Tai ne gedimas: niekas nesisiunčia, nes kitų mazgų nėra. Pirmas naujas blokas su dabartine laiko žyma šią reikšmę pakeičia į `false`. |
+
+**`getconnectioncount`** → `0`. **`getnetworkinfo`** ([`evidence/02_networkinfo.json`](evidence/02_networkinfo.json)): `"connections": 0`, `"connections_in": 0`, `"connections_out": 0`, `"networkactive": true`.
+
+**Kodėl 0 ryšių ir senas blokas nereiškia gedimo?** Regtest mazgas paleistas izoliuotai: jis nežino jokių kitų mazgų adresų ir niekas jo neieško (kaip telefonas lėktuvo režimu). Tinklo funkcija įjungta (`networkactive: true`), tačiau nėra su kuo jungtis. Bloko senumas kyla iš genesis bloko laiko žymos ir išnyksta, kai sukuriamas pirmas blokas.
+
+**Privatumas.** `getnetworkinfo` lauke `localaddresses` Bitcoin Core rodo maršrutizuojamus (viešai pasiekiamus) šio kompiuterio IP adresus. Prieš publikuojant jie pakeisti į `"paslepta del saugumo"`: darbo vertinimui jie nereikalingi, o viešas IP adresas atskleidžia vietą ir interneto tiekėją. Dėl tos pačios priežasties repozitorijoje nėra `.cookie` failo ir piniginių katalogų.
+
+---
+
+## 3. Piniginės ir subrendęs atlygis
+
+```powershell
 rcli -named createwallet wallet_name=MIF load_on_startup=true
 rcli -named createwallet wallet_name=student load_on_startup=true
 
@@ -115,116 +89,13 @@ rcli generatetoaddress 101 $miner
 rcli -rpcwallet=MIF getbalances
 ```
 
-### "rcli generatetoadress 101 $miner" output
-```
-[
-  "2550336c286a6641aa5a786e411936911f4cb256834ee7ce0712f9e97489a93f",
-  "7386c901e26bf91eab4649f731c1ba5dd1d4e00bf7c9815cd262bb02a406703d",
-  "3d9fe6ac4be3f776351b2b199cfcff48444474637dfb297ac35c76ac4e053464",
-  "1eb513da70b3054a3a94bff2dfa11b5d89c6f0a1f5d43353b13c7fa3d7237847",
-  "4e4246aec3e96d5330688b1f86c3544096df9ea8a84fc1ccc69d09c31ea3b1b5",
-  "3ee32b22fed6ff1febbb3320f8c30f7f166daacf9c3c70ae5f235a9ac32754cf",
-  "72233515da4c2f56993eec254cdc925328b84cab803df466133a33c4ae6a22f2",
-  "2412569f2466982061e6324eb728e42b60fbdffe6f8fc2e2000d4329eeb8bcff",
-  "662921af641e339850007ddf0985c43370fc3f85be2b6922f60f8166e84826b8",
-  "37af90c27e9181a3cbf87557a42156585633855ada07a1c19803c8d1c2a169ff",
-  "5a30c06846d181647610f382d0088d082931a6f37407c4cb11cbbe07ea73401f",
-  "41cd55bed09ba8ddb62de2065b618e43345733a779dfd1b0b78faf01efe3d4ad",
-  "601958ff7b8bf9c0560bfc03f9471815c43ddc613cbfb7a9c9288daafb0c81d7",
-  "1b019ae44622392512a8002d3bcd844842a7dd0847df0689cb22084cd824a9a7",
-  "56bdf1af6b56655954f599f3d513396caacbae3e314ea3ba019b39e9a716efe5",
-  "2db0dbe69302628a7893164e553e13fa87d140df9b1bf8fec2c017dea42a2a6c",
-  "27abb0980013ccb2cbccc7017b0b475460f6ec0754872a2bc8d269deef4892c3",
-  "480d294159dc0b96ed1a3f9e5bbc34312f6e6c8d6295ca603acf5de0d01bec40",
-  "0544e5be28b71d74bd45375c3fc405873220a67f5db83c8ea60654047429567b",
-  "02bd783d23cebdbd72cf20bb85d4751a9a928363ab9cfe7d3029118bbdafded4",
-  "345dc212adddd597bd1ed50c89ae162252c520e494e4a2140616404e5cb2c86c",
-  "0ff0c1afbbd0f9f2ddb2e3578bbfbfc694694a27219c191cc2a1f7a61aa8636e",
-  "7773a0f40d05117217200129956b6c711bc6d9c49efa7b6eb033e543cc9d1a23",
-  "0efe9f0e46c54aeb0827ac6ffc69be3bea47d666ddd982bd9705ac6019d8540e",
-  "7e20213ddd49b0b732b9410deba600d2c7574ae9f40652f7688846d11033486b",
-  "6ff733e65bfa30ec70daf33bc721710cab83c114a09c4043be4ab1d2fe13d2a0",
-  "792754c23c3da18c78841ec4c54738835ec65cebc27f0ae76fbbc52701945f8a",
-  "7b25f32d1eea74fc5ed93d18d171f7a08cf36888fb85b4e0ce88ba3e534d6f4e",
-  "31d400a97658fdb2a06a2ad7e0a4368661b6f3d988e37eb7a89adc9be1bc6219",
-  "38b658d94b6a077369a3fc200df035d715891f866a6d9e5877a4e47b9ab66b6a",
-  "38597a42d28580eb8101d545d160e15ddb6673385b363cf007a72249389a542f",
-  "2e28cf351dbabf850de0a4c01ff0f5fc333fd6a272ddad3a812c0b21f01499dd",
-  "781d3d0f2856bf45837be15b13f5e636ab51bfb29c8e4d6a1107abaa45642335",
-  "604c5af4e48c609703fa0a3be993f9d70503b8360ea8c5feb110dc79d874d715",
-  "7d15db7467d0fbb90502ad455c20914b5ebcb3c3c46e68fad878c1a577d56a03",
-  "74cdfa24fb9cbd219606ef509bd59db814d984bf45246f18aef210f7f9b6209f",
-  "42377be437fc3d3a82f685ab557f992f39ffc9a3a5cc1f6051bde5078210fc13",
-  "56b547647a40c246b50c3b5a91db747c331a76ce797569b49c023f56b61dab77",
-  "0ac806861a25a1c6f15668f347113518dea887080d84bda5ce5da0962f139562",
-  "617bf39eb2393872d13ce71554f05f81eb75e04b0522431fd29b700bf1fa1406",
-  "13a119ce34cbca6c2e2182f1aba22f72684313cb1fa0ba1f15c5d9d98ec53c55",
-  "68eb882136eaf00801fd495206091dd170e55d81a52a45254e2d77863729112c",
-  "44a6d1049ab119ddfad6eb033587261042480871110298dba30781366de1d47c",
-  "123c80a4201bc76184c983c69282ab3106a96eabf91517567230b3d792a60fb3",
-  "6c9b066d66388be94afc3d31706e5ed6ad91ea8eb723b7b5e8ebf612897b6a5d",
-  "73df3542210d1c5c35bd73b29c2e981d1268d37197f4acdf9cb1fe133811885a",
-  "000a6e7f2e9363fa4f413904ef7745eb5b90b14d4599ef29c2bb331f3165f598",
-  "1dc6b91a2601517a8f8def62ad23a12e3c68e74e09948ffe02d5891713bc6145",
-  "2134c80c5982501ad5d2fd98fc0780e992fa6c29528f63b438b987b43df10a62",
-  "374c47d9d47ef132e18e2bed3f3b9ff1ab0fdb47711680fa6600d07b30cc7797",
-  "742bb241c7922d94c19d1d42ea24e991ee1cd330372988038a6f3a03cb7ecbf5",
-  "39bb5624bb0848d8119002179b24a454b1418d7bac80e61401a5bcb15c247752",
-  "3a43b05e780e2be5a466476551dd718be013058b316d9cab9d054b89589118c2",
-  "44a02f5706d53d1220b3ea455bc079bb2fa2c5702538e80651505d0c95569f40",
-  "1253db86f16a7816990724e59fe849dd46f765b2bc8983e61f8149752bf0652c",
-  "3075f5c9109e9d7695baa81b9856dc9528567222bc8a4e7ea3eec4c3f86bf7b9",
-  "49ca57fdafb8a13545ced2a0729a5ebda6a68d345580748171ebcc62c5f5fa17",
-  "7f3765ba13f02cb26ab796b13008ba4f660f3d7d2caed4ad9362e8ef7d2a6b37",
-  "35c319908779aa5aa1e4b4aceb4f012a6715a3f371a268e7c0c0b06cfc2c5fc7",
-  "6174b5d21621ff07185894f9ced2901a293a7c4ea80596deb82f0a088ba4a778",
-  "2a47df913a30f4b971c8edeb4b027f93a9060b57d83dac73f74b93ca32d17551",
-  "1d823493ff351e8c1dca833c0f96d182b7cb69a9c88f0aabf410c5d6cb9e03c9",
-  "1b69faf4e548d3c3cf2f672a358153bd0e5fd4e606d254826051ee2cb5a453ef",
-  "0559d88341fe6d48ef857ecebe799a1eaf3cbf084791b054a88ffd89ea946f54",
-  "150b4683d1056fd830ece18d9acce5ee913652d1f02802b1de94e675469ef43a",
-  "186512818c64349b64572de85479d2ea6e1ea8a99b9a84d9024f89cb4132e8c9",
-  "3e1a37bf1fa4d9bbff007d37e5ab0fee4b660fa9e950f652fbd6499c034e265d",
-  "4c4cdd179b83ded4ea18742943301b173b1230bbf72bca47e84d7c111d86f12c",
-  "70cfedf322115e15fb397ca384ed94f5a56ef7b9152b94828bbe1dc9319dcd3d",
-  "32815225e7d6232aa5afd147fd3c0d7db754b71e8ff868169b4d0061a8256cdc",
-  "3e2912e0158eb030bc831aff4fb3f4135a2d197919641b5713cb639e5811b183",
-  "5c41d8e47ece8cb94b023408954e147c9240bcd0e587d74da6251b15ae9b26d6",
-  "78eac0e6811830521079e21ffd18a23bbc8fbc4d4284e86b1ec64f2ae0d56099",
-  "6a3c692e4e566419263125f75469475b1a1e29c1d92a1ccebce757ea2c6fb34b",
-  "2c806a702348f1e0767b5b40074a34140fcf39e5049cd7e43f95e2d5ba4c2482",
-  "72ee84bbfc06c0cddcf5292761ca58b12da53cb42d008d5940faecd1f8c32296",
-  "2d41b88018f410079dba73b425072f351e090a23543966c0272ae0c1a51c6ec2",
-  "7d5daaf61a70610cff1080a4b0731a1fe6f21b24a405bf60da0ae84daf8503ba",
-  "6a14a10fd27bb114b846ac2a9ea3632486a9dd19248dd89dcbc9f3ade1980d8f",
-  "129cb81e401380a734f578e05b6744a8450d9076a9b028055e99a9ef378f483b",
-  "2183ad736dd475c06d404d7b0fc68696b21c273bb2c8230fe22f5dc8b1498147",
-  "2da4859246b27f61ea09786de3c5e3a290278fe424e55c7b74c2c664b929a8e0",
-  "1b1cedef28a20457590db3e107f6fa97eb16051e881d2213f2109c85b222674d",
-  "67e752f59e1b07d2ef8412b69dba2ee86da5bd3f64829976d707922a282a05eb",
-  "6630013ea5c4d904cc6ac37511e8a030f594f9e567e0cc97a12c0c277f8a0f6d",
-  "55ddc01ada4fbf07e43b312f7626339493de712cbd0fe10a3f20bf71c36ca31b",
-  "77c8ddb3e5e5fd17f981d68d66af722c26df87bd83f3ab95757c18dd1fb0b719",
-  "7b1bd14bceec1e3dd4091bffaf3db7932fd9b28965a303d1c710a7a1eca6c77d",
-  "4644f0592cbb946624b4f9ebc6764844c3321d8c89626a1c0b54f9d46f07b3d1",
-  "1a62cf084f1baf1ce397561e8b8cb173fef053e6392447f5ef7c814f7726cc79",
-  "5f6f4a3642b2f50cb3c8842d42ced378a905173b837bf61ffeef08f2d9fd1c57",
-  "7413e41e25b59aff34162f9fe2729c80feaff1a45bea9d1159c76614fa0c2a5f",
-  "0b9fa7852c8904bda1033bd6db678bdb326ffee2fdbf0e0de0aaeb7e40e2b091",
-  "6e2358e0d1d34af7d57e6d232a1c156d817def168b10cdbd140ced5169aca30f",
-  "063ebb3d120405673f69423ba1dfa73bf5a42fc9342d3556150cf1f11def00a3",
-  "44ea84e70c902d1629f599156c3803dab15f3d5f1189885e2cd5521cfa55c7a5",
-  "01255cb56588783c73fe3adc0472e442629df16dcb970854491200052ae0d006",
-  "0a9408e0f645a5a551e897a4a95ba769f9d4c200e50bc10ccadf30bdc40131c3",
-  "54468585b9206d124bc6b007d210411b6179ac31da1a7f86cb60600830314339",
-  "1266186493c0f520b557f8d79bbe5640bbacf3607c9566ea64561f9e36804075",
-  "33f93907fc74d643a13b623a90bed0eb03493e080ded04c2c5cc53533ec9f227"
-]
-```
+- **MIF** ir **student** yra vietiniai piniginių vardai, o **mining** ir **payment** – adresų etiketės. Jie egzistuoja tik piniginių failuose. Grandinėje saugomos tik išleidimo sąlygos (`scriptPubKey`), ne vardai. Monetos yra regtest BTC, ne nauja valiuta „MIF“.
+- `bech32` sukuria **native SegWit v0** (P2WPKH) adresus. Regtest tinkle jie prasideda `bcrt1q…` (mainnet – `bc1q…`).
+- `generatetoaddress 101 $miner` iškasa 101 bloką, o kiekvieno bloko coinbase atlygis atitenka MIF adresui.
 
-### "rcli -rpcwallet=MIF getbalances" output
+**`getbalances` po 101 bloko** ([`evidence/05_balances.json`](evidence/05_balances.json)):
 
-```
+```json
 {
   "mine": {
     "trusted": 50.00000000,
@@ -237,4 +108,183 @@ rcli -rpcwallet=MIF getbalances
   }
 }
 ```
-- Kaip ir tikėtasi pagal užduoties aprašymą, gautos reikšmės trusted=50, immature=5000
+
+**Kodėl būtent `trusted = 50` ir `immature = 5000`?** Bitcoin taiko **coinbase brandos taisyklę**: naujai iškastas monetas galima išleisti tik tada, kai ant jų bloko pastatyta dar 100 blokų (`COINBASE_MATURITY = 100`).
+
+- Bloko **1** atlygis aukštyje 101 turi 100 patvirtinimų „virš savęs“, todėl jau išleidžiamas: **1 × 50 = 50 BTC** (`trusted`).
+- Blokų **2–101** atlygiai dar nesubrendę: **100 × 50 = 5000 BTC** (`immature`).
+
+Taisyklė egzistuoja, nes blokas gali tapti našlaičiu (orphan) per grandinės reorganizaciją, o tokio bloko coinbase monetos tiesiog išnyktų kartu su visomis iš jų išleistomis transakcijomis. 100 blokų laukimas tokią situaciją praktiškai pašalina. Regtest atlygis prasideda nuo 50 BTC ir mažėja perpus kas 150 blokų. Tai nėra mainnet atlygio grafikas.
+
+> **Pastaba apie eigą.** Komanda `generatetoaddress 101` vykdyta du kartus: pirmą kartą (aukščiai 1–101, paskutinis blokas `33f93907…f227`) prieš `getbalances`, antrą kartą (aukščiai 102–202) prieš mokėjimą. Failas [`evidence/04_generate101.json`](evidence/04_generate101.json) saugo **antrojo** paleidimo blokų maišas (paskutinė – `71023a56…a380`, aukštis 202). Todėl mokėjimo metu grandinės aukštis buvo **202**, ne 101 (tai matyti `08_student_tx_before.json` lauke `lastprocessedblock.height`), o MIF turėjo daugiau subrendusių coinbase išvesčių. Grandinės teisingumui tai įtakos neturi, tačiau tai paaiškina žemiau aprašytą `prevouts.json` ir faktinės įvesties nesutapimą.
+
+---
+
+## 4. Mokėjimas: nuo mempool iki bloko
+
+```powershell
+rcli -rpcwallet=MIF listunspent | Out-File -Encoding utf8 evidence\prevouts.json
+
+$txid = rcli -rpcwallet=MIF -named sendtoaddress "address=$recipient" amount=1 fee_rate=2
+
+rcli getmempoolinfo                           # prieš patvirtinimą
+rcli -rpcwallet=student gettransaction $txid  # prieš patvirtinimą
+
+rcli generatetoaddress 1 $miner
+$labblock = rcli getbestblockhash
+
+rcli getmempoolinfo                           # po patvirtinimo
+rcli -rpcwallet=student gettransaction $txid  # po patvirtinimo
+rcli -rpcwallet=MIF gettransaction $txid      # siuntėjo pusė (mokestis)
+
+$raw = rcli getrawtransaction $txid false $labblock
+rcli decoderawtransaction $raw
+```
+
+- `-named` leidžia argumentus nurodyti pagal pavadinimą.
+- `amount=1` yra **BTC**, o `fee_rate=2` yra **sat/vB**, ne mokestis BTC. Mokestis priklauso nuo transakcijos virtualaus dydžio.
+- Numatytuoju atveju mokestis pridedamas siuntėjui, todėl gavėjas gauna lygiai 1 BTC.
+- PowerShell sistemoje `>` (Windows PowerShell 5.1) rašo UTF-16, todėl įrodymai saugomi su `Out-File -Encoding utf8`, kad juos galėtų skaityti Python (3 dalis).
+
+### 4.1 Pagrindiniai identifikatoriai
+
+| | Reikšmė | Failas |
+|---|---|---|
+| `txid` | `31d6a064823592c347d15f17c3c5a9d823fb41cd83365d2641aa606ef7c0e4c4` | [`txid.txt`](evidence/txid.txt) |
+| `wtxid` (`hash`) | `24a574462bf624a452947e8ea08556004dc5d6eb09a4f48968072ec76fbdbaba` | [`14_decoded.json`](evidence/14_decoded.json) |
+| `labblock` | `37099648ec15e69d4e6df0b5055e25494cf32cc3cdea1db3635c4ba2aa0f1811` | [`labblock.txt`](evidence/labblock.txt) |
+| Bloko aukštis | 203 | [`11_student_tx_after.json`](evidence/11_student_tx_after.json) |
+| Išsiųsta | 2026-12-17 10:31:30 (UTC+2), `time = 1797496290` | |
+| Patvirtinta | 2026-12-17 10:34:37 (UTC+2), `blocktime = 1797496477` | |
+
+### 4.2 Būsenų palyginimas
+
+| Rodiklis | Prieš bloką | Po bloko | Šaltinis |
+|---|---|---|---|
+| `getmempoolinfo.size` | **1** | **0** | `07_mempool_before.json` / `10_mempool_after.json` |
+| `getmempoolinfo.bytes` | 141 | 0 | – " – |
+| `getmempoolinfo.total_fee` | 0.00000282 | 0 | – " – |
+| `getmempoolinfo.unbroadcastcount` | 1 | 0 | – " – |
+| `gettransaction.confirmations` | **0** | **1** | `08_student_tx_before.json` / `11_student_tx_after.json` |
+| `gettransaction.trusted` | `false` | (laukas nebepateikiamas) | – " – |
+| `blockhash`, `blockheight` | nėra | `37099648…1811`, 203 | – " – |
+| `blockindex` | nėra | 1 | – " – |
+| `bip125-replaceable` | `yes` | `no` | – " – |
+
+**Paaiškinimas.**
+
+- **Priėmimas į mempool ir patvirtinimas yra du skirtingi įvykiai.** Po `sendtoaddress` mazgas patikrino transakciją (parašą, įvesties egzistavimą ir neišleidimą, mokestį) ir įdėjo ją į **mempool** – „laukiamąjį“. Transakcija tuo metu *priimta*, bet *nepatvirtinta*: 0 patvirtinimų, gavėjo piniginė jos nelaiko patikima (`trusted: false`).
+- Po `generatetoaddress 1` transakcija įtraukta į bloką 203, todėl ji pašalinta iš mempool (`size` 1 → 0) ir gavo pirmą patvirtinimą (`confirmations` 0 → 1). Kiekvienas vėlesnis blokas pridės dar po vieną patvirtinimą.
+- `blockindex: 1` reiškia, kad mokėjimas yra **antroji** bloko transakcija. Indeksu 0 visada eina bloko coinbase transakcija.
+- `bytes: 141` mempool'e sutampa su transakcijos `vsize` (žr. 5 skyrių), o `total_fee: 0.00000282` – su sumokėtu mokesčiu.
+- `unbroadcastcount: 1` prieš bloką rodo, kad mazgas transakcijos niekam neperdavė: jis neturi ryšių. Izoliuotame regtest tai tikėtina.
+- `bip125-replaceable: yes` reiškė, kad nepatvirtintą transakciją buvo galima pakeisti kita su didesniu mokesčiu (Replace-By-Fee). Po patvirtinimo pakeisti nebegalima (`no`).
+
+---
+
+## 5. Transakcijos turinys
+
+Iš bloko gauti neapdoroti baitai ([`13_raw.hex`](evidence/13_raw.hex), 444 hex simboliai = 222 baitai) dekoduoti su `decoderawtransaction` ([`14_decoded.json`](evidence/14_decoded.json)).
+
+> `getrawtransaction $txid false $labblock` reikalauja bloko maišos, nes mazgas paleistas be `-txindex`. Be pilno transakcijų indekso patvirtintą transakciją mazgas randa tik tada, kai nurodomas ją turintis blokas. Todėl `labblock` išsaugotas iškart po generavimo.
+
+### 5.1 Bendri laukai
+
+| Laukas | Reikšmė | Paaiškinimas |
+|---|---|---|
+| `version` | 2 | Transakcijos versija (leidžia BIP 68 santykinius laiko užraktus). |
+| `size` | 222 | Visas dydis baitais, įskaitant witness. |
+| `weight` | 561 | Svoris (weight units). Bloko riba – 4 000 000 WU. |
+| `vsize` | 141 | `ceil(561 / 4) = 141` virtualūs baitai. Pagal jį skaičiuojamas mokestis. |
+| `locktime` | 202 | Lygus tuometiniam grandinės aukščiui (*anti-fee-sniping*): transakcija negali patekti į bloką, žemesnį nei 203. |
+
+Patikra: `weight = 3 × base_size + total_size` → `561 = 3 × base_size + 222` → `base_size = 113` baitų be witness. SegWit įvesties parašai (witness) skaičiuojami su ketvirtadalio svoriu, todėl `vsize` (141) mažesnis nei `size` (222). Detali `base_size` patikra serializuojant atliekama 3 dalyje.
+
+### 5.2 Įvestis (`vin`)
+
+```json
+{
+  "txid": "250824f584df1607677a489927ad5cd4fe5a160fd7341205fda09f1002c2af88",
+  "vout": 0,
+  "scriptSig": { "asm": "", "hex": "" },
+  "txinwitness": [
+    "3044...b401",
+    "03f67947cbcdb7a7b0a294b9fbf4e2ccaf5240c77062a65366097c0be412e8f320"
+  ],
+  "sequence": 4294967293
+}
+```
+
+- **Įvestyje nėra sumos.** Pora `(txid, vout)` tik **nurodo**, kurią ankstesnę išvestį išleidžiame: ankstesnės transakcijos `250824f5…af88` išvestį Nr. 0. Kad sužinotume sumą, reikia perskaityti tą ankstesnę išvestį (3 dalies mokesčio skaičiavimas).
+- `scriptSig` tuščias, o duomenys perkelti į `txinwitness`. Tai būdinga **P2WPKH** išleidimui: witness turi du elementus – ECDSA parašą (DER formatu, pabaigoje `01` = `SIGHASH_ALL`) ir 33 baitų suspaustą viešąjį raktą (`03…`). Mazgas patikrina, kad viešojo rakto HASH160 sutampa su išleidžiamos išvesties `scriptPubKey`, ir kad parašas galioja.
+- Viešasis raktas `03f67947…f320` sutampa su raktu `prevouts.json` aprašyme (`desc`). Vadinasi, išleista išvestis priklauso tam pačiam MIF „mining“ adresui `bcrt1q0p85…3jg`, kuriam buvo kasami visi blokai.
+- `sequence = 4294967293 = 0xFFFFFFFD` (< `0xFFFFFFFE`) signalizuoja RBF galimybę. Tai paaiškina `bip125-replaceable: yes` prieš patvirtinimą.
+
+### 5.3 Išvestys (`vout`)
+
+| `n` | Suma (BTC) | Satoshi | Adresas | Tipas | Paskirtis |
+|---|---|---|---|---|---|
+| 0 | 48.99999718 | 4 899 999 718 | `bcrt1qzujfvf2wspshq3vlkj79z6fq0kwdk2tu2psj8h` | `witness_v0_keyhash` | **Grąža** į MIF |
+| 1 | 1.00000000 | 100 000 000 | `bcrt1q2kkyhjkyx9c5mv08npp4whj73gjsdfyal5dhm0` | `witness_v0_keyhash` | **Mokėjimas** student'ui |
+
+- **Gavėjas neatpažįstamas pagal `n = 0`.** Šiame mokėjime gavėjas yra išvestis **Nr. 1**, o grąža – Nr. 0. Bitcoin Core išvesčių tvarką parenka atsitiktinai (privatumo sumetimais), todėl gavėją reikia nustatyti pagal adresą. Tai patvirtina ir student piniginė: `gettransaction.details[0].vout = 1`, `address = bcrt1q2kky…hm0`, `label = payment`.
+- `scriptPubKey` forma `0 <20 baitų>` (`0014…`) = SegWit versija 0 + 20 baitų viešojo rakto HASH160. Tai P2WPKH išleidimo sąlyga: „išleisti gali tas, kas pateiks raktą su tokia maiša ir galiojantį parašą“.
+- Abi naujos išvestys yra SegWit, bet tai pats savaime neįrodo, kad įvestis turi witness. Tai patvirtina tik `vin[0].txinwitness` buvimas (5.2 skyrius).
+
+### 5.4 Mokesčio sąskaita
+
+Išleista išvestis `250824f5…:0` yra coinbase atlygis (50 BTC). Sumos suderintos satoshi tikslumu:
+
+```
+įvestis:   5 000 000 000 sat  (50.00000000 BTC)
+išvestys: −4 899 999 718 sat  (grąža)
+          −  100 000 000 sat  (gavėjas)
+          ─────────────────────
+mokestis:            282 sat  (0.00000282 BTC)
+```
+
+- Siuntėjo piniginė patvirtina: `12_mif_tx.json` → `"fee": -0.00000282` (neigiamas, nes tai MIF išlaidos; lyginama absoliuti vertė).
+- Faktinis tarifas: `282 sat / 141 vB = 2,0 sat/vB` – tiksliai tiek, kiek nurodyta `fee_rate=2`.
+
+---
+
+## 6. Išvados
+
+1. **Mazgas veikia ir yra izoliuotas.** `chain = regtest`, versija v31.0.0, 0 ryšių. Tai tikėtina vieno proceso regtest aplinkoje, o ne gedimas: tinklas aktyvus, tik nėra kitų mazgų.
+2. **Coinbase brandos taisyklė patvirtinta skaičiais:** po 101 bloko išleidžiami tik 50 BTC (vieno bloko atlygis), o 5000 BTC lieka nesubrendę.
+3. **Priėmimas ir patvirtinimas yra atskiri etapai.** Mokėjimas pirmiausia buvo mempool'e (mempool `size = 1`, 0 patvirtinimų, `trusted: false`), o po vieno bloko – bloke 203 (mempool `size = 0`, 1 patvirtinimas).
+4. **Mokestis apskaičiuotas ir sutampa su pinigine:** 282 sat = įvesčių suma − išvesčių suma; tarifas 2 sat/vB atitinka `fee_rate=2`.
+5. **Transakcija yra SegWit (P2WPKH):** tuščias `scriptSig`, parašas ir viešasis raktas `txinwitness` lauke, `vsize` (141) < `size` (222).
+6. **Išvesčių numeriai nefiksuoti:** gavėjas buvo `n = 1`, grąža `n = 0`. Analizė turi remtis adresais, ne pozicija.
+
+### Ko ši dalis neįrodo
+
+- Regtest su vienu mazgu nesimuliuoja tinklo: nėra transakcijų ar blokų platinimo kitiems mazgams, konkuruojančių kasėjų ir reorganizacijų.
+- Sėkmingas `decoderawtransaction` tik parodo, kad baitai turi teisingą formatą. Galiojimą pagal grandinės būseną (parašai, neišleistos įvestys, brandos taisyklė) patikrino pats mazgas, priimdamas transakciją į mempool ir bloką.
+- Monetos ir sumos yra regtest BTC. Jos neturi vertės, o atlygio grafikas skiriasi nuo mainnet.
+
+---
+
+## 7. Įrodymų failai
+
+| Failas | Komanda | Būsena |
+|---|---|---|
+| `01_blockchaininfo.json` | `getblockchaininfo` | po paleidimo, aukštis 0 |
+| `02_networkinfo.json` | `getnetworkinfo` | `localaddresses` paslėpti |
+| `04_generate101.json` | `generatetoaddress 101` | antrasis paleidimas, aukščiai 102–202 |
+| `05_balances.json` | `-rpcwallet=MIF getbalances` | aukštis 101 |
+| `prevouts.json` | `-rpcwallet=MIF listunspent` | aukštis 101 (žr. 5.4 pastabą) |
+| `txid.txt` | `sendtoaddress` | mokėjimo txid |
+| `07_mempool_before.json` | `getmempoolinfo` | prieš bloką |
+| `08_student_tx_before.json` | `-rpcwallet=student gettransaction` | prieš bloką |
+| `09_generate1.json` | `generatetoaddress 1` | patvirtinantis blokas |
+| `labblock.txt` | `getbestblockhash` | blokas 203 |
+| `10_mempool_after.json` | `getmempoolinfo` | po bloko |
+| `11_student_tx_after.json` | `-rpcwallet=student gettransaction` | po bloko |
+| `12_mif_tx.json` | `-rpcwallet=MIF gettransaction` | siuntėjo pusė, `fee` |
+| `13_raw.hex` | `getrawtransaction txid false labblock` | neapdoroti baitai |
+| `14_decoded.json` | `decoderawtransaction` | dekoduota transakcija |
+
+## 8. DI naudojimas
+
+README struktūrą ir paaiškinimus padėjo parengti Claude (Anthropic). Visos skaitinės reikšmės paimtos iš `evidence/` failų ir patikrintos rankiniu būdu: mokesčio suma (50 − 48,99999718 − 1 = 0,00000282), `weight`/`vsize` formulė ir laiko žymų konvertavimas.
