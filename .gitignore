@@ -1,0 +1,12 @@
+# Bitcoin Core: niekada nekelti slaptų duomenų
+.cookie
+*.cookie
+wallet.dat
+wallets/
+regtest/
+bitcoin-regtest-mif/
+
+# Python
+.venv/
+__pycache__/
+*.pyc

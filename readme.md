@@ -284,7 +284,196 @@ mokestis:            282 sat  (0.00000282 BTC)
 | `12_mif_tx.json` | `-rpcwallet=MIF gettransaction` | siuntėjo pusė, `fee` |
 | `13_raw.hex` | `getrawtransaction txid false labblock` | neapdoroti baitai |
 | `14_decoded.json` | `decoderawtransaction` | dekoduota transakcija |
+| `legacy_txid.txt`, `legacy_block.txt`, `legacy_raw.hex` | `send` iš P2PKH įvesties, `getrawtransaction` | legacy pavyzdys, blokas 206 |
+| `20_rpc_example.txt` | `rpc_example.py` | aukštis 206 |
+| `21_rpc_transaction.txt` | `rpc_transaction.py` | mokėjimas + legacy |
+| `22_rpc_block.txt` | `rpc_block.py` | blokas 203 |
+| `23_rpc_coinbase.txt` | `rpc_transaction.py <coinbase txid> <labblock>` | coinbase, išvestis be adreso |
+| `24_tests.txt` | `python -m unittest test_offline` | 7 testai OK |
 
-## 8. DI naudojimas
+---
 
-README struktūrą ir paaiškinimus padėjo parengti Claude (Anthropic). Visos skaitinės reikšmės paimtos iš `evidence/` failų ir patikrintos rankiniu būdu: mokesčio suma (50 − 48,99999718 − 1 = 0,00000282), `weight`/`vsize` formulė ir laiko žymų konvertavimas.
+## 8. Bitcoin duomenų analizė su Python (3 dalis)
+
+Visos trys programos vykdytos **regtest** tinkle prieš tą patį vietinį mazgą, naudojant 4 skyriaus mokėjimą ir jį patvirtinusį bloką 203. Programų išvestys išsaugotos `evidence/20_…`–`24_…` failuose. Stebėjimo laikas: **2026-12-17 09:16 UTC**.
+
+### 8.1 Aplinka ir paleidimas
+
+| Komponentas | Reikšmė |
+|---|---|
+| Python | 3.12.11 (MSYS2 UCRT64, `C:\msys64\ucrt64\bin\python.exe`) |
+| Biblioteka | `python-bitcoinlib==0.12.2` ([`requirements.txt`](requirements.txt)) |
+| RPC klientas | `bitcoin.rpc.RawProxy`, `localhost:18443`, autentifikacija per `regtest\.cookie` |
+| Mazgas | Bitcoin Core v31.0.0, `%USERPROFILE%\bitcoin-regtest-mif` |
+
+```powershell
+C:\msys64\ucrt64\bin\python.exe -m venv .venv
+.venv\bin\python.exe -m pip install python-bitcoinlib==0.12.2
+.venv\bin\python.exe -m pip freeze > requirements.txt
+
+.venv\bin\python.exe rpc_example.py
+.venv\bin\python.exe rpc_transaction.py              # mokėjimas + legacy palyginimas
+.venv\bin\python.exe rpc_transaction.py <txid> <blockhash>
+.venv\bin\python.exe rpc_block.py [blockhash]        # numatytasis: labblock
+.venv\bin\python.exe -m unittest test_offline -v     # offline testai be mazgo
+```
+
+| Failas | Paskirtis |
+|---|---|
+| [`rpc_common.py`](rpc_common.py) | Prisijungimas (`RawProxy`, piniginių `/wallet/<vardas>` endpoint), satoshi konvertavimas, SHA256d, klaidų pranešimai |
+| [`rpc_example.py`](rpc_example.py) | Mazgo būsena |
+| [`rpc_transaction.py`](rpc_transaction.py) | Įvestys, išvestys, mokestis, legacy / SegWit dydžiai |
+| [`rpc_block.py`](rpc_block.py) | Bloko išvesčių suvestinė, antraštės ir hash atkūrimas |
+| [`test_offline.py`](test_offline.py) | 7 testai be mazgo (mainnet blokas 100000, išsaugoti raw baitai, mokestis, klaidingi duomenys) |
+
+**Prisijungimo pastabos.**
+- `SelectParams("regtest")` tik parenka bibliotekos parametrus ir prievadą 18443, mazgo nepaleidžia. `bitcoin.conf` kataloge nėra, todėl biblioteka cookie ieško `bitcoin-regtest-mif\regtest\.cookie`. CLI ir Python pasiekia tą patį mazgą (abu rodo `bestblockhash 37099648…1811` po mokėjimo).
+- Piniginių užklausoms (`gettransaction`, `getaddressinfo`) kai įkeltos dvi piniginės, reikia URL kelio `/wallet/MIF` arba `/wallet/student`. `RawProxy` jį priima tik per `service_url`, todėl cookie įdedamas į URL lokaliai ir niekur nesaugomas.
+- **Windows pataisa.** `python-bitcoinlib 0.12.2` importuojama per `ctypes` krauna OpenSSL (raktų funkcijoms, kurių čia nenaudojame), o Windows `find_library("ssl")` nieko neranda ir importas lūžta. `rpc_common.py` nukreipia paiešką į `libcrypto-3-x64.dll`, kuri turi būti `PATH` kataloge.
+- **Sumos** skaičiuojamos sveikais satoshi: `RawProxy` JSON trupmenas grąžina kaip `Decimal`, o `sats()` atmeta `float` ir daugiau nei 8 skaitmenis po kablelio.
+- **Klaidos** paverčiamos aiškiu pranešimu: neveikiantis mazgas (`KLAIDA: nėra ryšio su mazgu localhost:18443 … Ar paleistas bitcoind …?`), RPC klaida (`KLAIDA: mazgas atmetė RPC užklausą (kodas -8): parameter 1 must be of length 64`), trūkstamas failas ar cookie.
+
+### 8.2 `rpc_example.py`: mazgo būsena ([`20_rpc_example.txt`](evidence/20_rpc_example.txt))
+
+| Laukas | Reikšmė | Paaiškinimas |
+|---|---|---|
+| `chain` | `regtest` | Aktyvus tinklas tikrinamas `getblockchaininfo.chain`; programa sustoja, jei tinklas kitas. |
+| `blocks` / `headers` | 206 / 206 | Visos žinomos antraštės turi ir patikrintus blokus. 204–206 sukurti legacy pavyzdžiui (8.4). |
+| `initialblockdownload` | `false` | Paskutinio bloko laikas naujas, todėl mazgas nebelaiko savęs „besivejančiu“ (po paleidimo buvo `true`, žr. 2.1). |
+| `getnetworkinfo.version` | 310000, `/Satoshi:31.0.0/` | Tai **programos** versija, ne tinklas. |
+| `connections` | 0, `networkactive=True` | |
+| paskutinio bloko senumas | 219 s | |
+
+**Kodėl 0 ryšių ir senas blokas nereiškia gedimo?** Izoliuotas regtest mazgas nežino kitų mazgų adresų, todėl tinklas įjungtas, bet nėra su kuo jungtis. Nauji blokai atsiranda tik po `generatetoaddress`, todėl tarp komandų paskutinis blokas „sensta“ – tai ne sinchronizacijos sutrikimas.
+
+### 8.3 `rpc_transaction.py`: 1 BTC mokėjimo analizė ([`21_rpc_transaction.txt`](evidence/21_rpc_transaction.txt))
+
+Transakcija gauta su `getrawtransaction(txid, 1, labblock)`. Bloko maiša būtina, nes mazgas be `-txindex`.
+
+| Laukas | Reikšmė |
+|---|---|
+| `txid` | `31d6a064823592c347d15f17c3c5a9d823fb41cd83365d2641aa606ef7c0e4c4` |
+| `hash` (wtxid) | `24a574462bf624a452947e8ea08556004dc5d6eb09a4f48968072ec76fbdbaba` |
+| `version` / `locktime` | 2 / 202 |
+| `size` / `vsize` / `weight` | 222 / 141 / 561 |
+
+**Įvestis.** `vin[0]` = `250824f5…af88:0`, `scriptSig` tuščias, `txinwitness` 2 elementai (DER parašas su `01` = `SIGHASH_ALL` ir 33 baitų suspaustas viešasis raktas). Įvestyje sumos nėra – pora `(txid, vout)` tik nurodo ankstesnę išvestį.
+
+**Išvestys.**
+
+| `n` | Satoshi | Tipas | Adresas | Kam priklauso (`getaddressinfo.ismine`) |
+|---|---|---|---|---|
+| 0 | 4 899 999 718 | `witness_v0_keyhash` | `bcrt1qzujf…sj8h` | MIF – **grąža** |
+| 1 | 100 000 000 | `witness_v0_keyhash` | `bcrt1q2kky…hm0` | student, etiketė `payment` – **gavėjas** |
+
+Gavėjas nustatomas pagal adresą ir piniginę, ne pagal `n`: šiame mokėjime gavėjas yra `n = 1`. Programa nelūžta, kai išvestis neturi `address` lauko: coinbase transakcijos išvestis `[1]` (`nulldata`, 0 sat, SegWit witness commitment) išvedama kaip „nėra address lauko“ ([`23_rpc_coinbase.txt`](evidence/23_rpc_coinbase.txt)).
+
+#### A. Mokestis
+
+Mokestis = ankstesnių išleidžiamų išvesčių suma − naujų išvesčių suma. Įvesties vertė ieškoma tokia tvarka, ir programa išveda, kuris šaltinis panaudotas:
+
+1. `prevouts.json` pagal **abu** laukus `(txid, vout)`;
+2. ankstesnė transakcija per piniginės `gettransaction` → `decoderawtransaction` → `vout[n]`;
+3. `getrawtransaction(txid, 1)` (veikia tik mempool arba su `txindex`); jei ir čia nėra – mokestis neskaičiuojamas, nurodoma priežastis.
+
+`prevouts.json` išsaugotas aukštyje 101 ir turi tik `e5a1f3f8…80b5:0`, o mokėjimas išleido `250824f5…af88:0` (žr. 3 skyriaus pastabą). Todėl ši įvestis rasta **2 būdu** – per MIF `gettransaction`:
+
+```
+įvestis  250824f5…:0          5 000 000 000 sat   (MIF gettransaction -> decoderawtransaction vout[0])
+išvestys 4 899 999 718 + 100 000 000 = 4 999 999 718 sat
+mokestis                                  282 sat = 0.00000282 BTC
+tarifas  282 / 141 vB                    2.00 sat/vB
+```
+
+Patikra: MIF `gettransaction.fee = -0.00000282` → |−282| = 282 – **sutampa**. Tarifas lygus nurodytam `fee_rate=2`. Lyginama su `vsize`, ne su `size`: 282 / 222 = 1,27 būtų klaidingas „tarifas“, nes witness baitai sveria ketvirtadaliu. Coinbase transakcijai programa mokesčio neskaičiuoja (ji neturi įprastų įvesčių).
+
+#### B. Legacy ir SegWit palyginimas
+
+Paskaitos istorinio legacy pavyzdžio raw hex neturėjau, todėl tame pačiame regtest sukurta tikra legacy transakcija: student piniginė gavo 0,5 BTC į `legacy` (P2PKH) adresą (blokas 204), o tada ta išvestis išleista į P2PKH adresus (`send` su `inputs`, `add_inputs=false`, `change_type=legacy`, `fee_rate=2`). Transakcija patvirtinta bloke 206 `777ce8a3…a3cf` ([`legacy_txid.txt`](evidence/legacy_txid.txt), [`legacy_block.txt`](evidence/legacy_block.txt), [`legacy_raw.hex`](evidence/legacy_raw.hex)).
+
+| Laukas | SegWit mokėjimas (P2WPKH) | Legacy (P2PKH) |
+|---|---|---|
+| `txid` | `31d6a064…e4c4` | `85b308fd…ab5d` |
+| `hash` (wtxid) | `24a57446…baba` – **skiriasi** nuo txid | `85b308fd…ab5d` – **lygus** txid |
+| `size` (total_size) | 222 | 225 |
+| `base_size` (be witness) | 113 | 225 |
+| `weight` = 3·base + total | 3·113 + 222 = **561** | 3·225 + 225 = **900** = 4·size |
+| `vsize` = ceil(weight/4) | **141** | **225** = size |
+| `scriptSig` | tuščias | `47 3044…9601 21 0294…dce7` (parašas + viešasis raktas) |
+| `txinwitness` | 2 elementai | nėra |
+| mokestis (2 sat/vB) | 282 sat | 450 sat |
+
+- `base_size` gautas **pačių serializuojant** transakciją be witness (`CTransaction.serialize({"include_witness": False})`), o ne paimtas iš RPC. Iš jo apskaičiuoti `weight`, `vsize`, `txid = SHA256d(base)` ir `wtxid = SHA256d(visi baitai)` abiem transakcijoms **sutampa su RPC** (programa tai tikrina `assert`).
+- Abiejų transakcijų baitų dydis beveik vienodas (222 ir 225), bet SegWit `vsize` 141 vs 225. Witness duomenys sveria 1 WU/baitą, kiti – 4 WU/baitą, todėl tuo pačiu 2 sat/vB tarifu SegWit mokėjimas kainavo 282 sat, legacy – 450 sat.
+- Witness buvimas nustatomas iš **įvesčių** (`txinwitness`), ne iš išvesčių tipo: legacy transakcijos išvestys yra `pubkeyhash`, o SegWit – `witness_v0_keyhash`, bet tai, kaip bus *išleista* išvestis, apie šios transakcijos įvestis nieko nepasako.
+- **Identifikatorius ir pasirašomas pranešimas.** `txid` skaičiuojamas iš serializacijos be witness. SegWit atveju parašas yra witness dalyje, todėl jo pakeitimas (pvz., kita, bet galiojanti parašo forma) nekeičia txid – tai pašalina transakcijų *malleability* problemą (BIP 141). `wtxid` apima ir witness, todėl skiriasi. Legacy atveju parašas yra `scriptSig`, kuris įeina į txid, todėl `txid == wtxid`. Parašas pasirašo ne txid, o atskirai suformuotą *sighash* pranešimą: legacy – transakcijos kopiją su pakeistu `scriptSig`, SegWit v0 – BIP 143 struktūrą, kuri papildomai įtraukia išleidžiamos išvesties sumą. Parašas niekada nepasirašo pats savęs.
+- Bloko riba yra 4 000 000 WU, ne 4 MB: blokas 203 sveria 1453 WU.
+
+### 8.4 `rpc_block.py`: blokas 203 ([`22_rpc_block.txt`](evidence/22_rpc_block.txt))
+
+`getblock(labblock, 2)` grąžina visas dekoduotas transakcijas, todėl atskiro `getrawtransaction` kiekvienam txid nereikia.
+
+| # | txid | Tipas | Išvesčių suma |
+|---|---|---|---|
+| 0 | `bc51c78a…05f2` | coinbase | 2 500 000 282 sat |
+| 1 | `31d6a064…e4c4` | mokėjimas | 4 999 999 718 sat |
+| | | **Iš viso** | **7 500 000 000 sat = 75 BTC** |
+
+- 75 BTC **nėra** naujų monetų ar mokėjimų apimtis. Iš jų 48,99999718 BTC yra grąža atgal MIF, o 1 BTC – tikras mokėjimas. Naujų monetų tik 25 BTC.
+- Coinbase = **subsidija 25 BTC + bloko mokesčiai 282 sat**. Subsidija 25 BTC, nes regtest atlygis mažėja perpus kas 150 blokų, o 203 // 150 = 1 halving. Mokesčiai coinbase'e sutampa su 8.3 apskaičiuotu mokesčiu – tai nepriklausoma patikra iš kitos pusės.
+- Mainnet bloko 277316 (10322.07722534 BTC) palyginimas neatliktas: mainnet istorija neprieinama.
+
+#### C. Antraštės ir hash atkūrimas
+
+Iš `getblockheader(hash, true)` laukų pats serializuotas 80 baitų antraštės įrašas:
+
+| Laukas | RPC reikšmė | Baitai (hex) |
+|---|---|---|
+| `version` | 0x30000000 | `00000030` (4 B, little-endian) |
+| `previousblockhash` | `71023a56…27a380` | `80a32762…563a0271` (apversti 32 B) |
+| `merkleroot` | `58495333…6cd955` | `55d96cfc…33534958` (apversti 32 B) |
+| `time` | 1797496477 | `9d9e236b` |
+| `bits` | `207fffff` | `ffff7f20` (perskaityta kaip 32 bitų skaičius, tada LE) |
+| `nonce` | 0 | `00000000` |
+
+```
+mano 80 baitų: 0000003080a327629fe1…9d9e236bffff7f2000000000
+RPC raw:       0000003080a327629fe1…9d9e236bffff7f2000000000   -> SUTAMPA
+SHA256d apverstas: 37099648ec15e69d4e6df0b5055e25494cf32cc3cdea1db3635c4ba2aa0f1811
+RPC hash:          37099648ec15e69d4e6df0b5055e25494cf32cc3cdea1db3635c4ba2aa0f1811 -> SUTAMPA
+nonce + 1      ->  e523df3e299e8e7f8297bed60d173edda15f68a1d3d3a08178ff585e067d9adf
+```
+
+- Baitai ir hash sutampa; pakeitus vieną `nonce` bitą hash pasikeičia visiškai.
+- **Papildomai (neprivaloma):** iš `bits 207fffff` atkurtas target `7fffff00…00`; hash `37099648…` < target, todėl PoW nelygybė tenkinama. Regtest target toks didelis, kad tinka beveik kiekvienas hash – todėl čia `nonce = 0`.
+- Ta pati funkcija offline teste atkuria **mainnet bloko 100000** antraštę: hash `000000000003ba27aa200b1cecaad478d2b00432346c3f1f3986da1afd33e506` sutampa.
+- **Ko tai neįrodo:** sutapęs hash rodo tik, kad antraštės laukai ir jų serializacija teisingi. Tai neįrodo, kad blokas galioja: netikrinamos transakcijos, parašai, Merkle šaknies atitikimas turiniui ar grandinės darbo kiekis.
+
+### 8.5 Testai ([`24_tests.txt`](evidence/24_tests.txt))
+
+`python -m unittest test_offline -v` – **7 testai, visi OK**, mazgo nereikia:
+
+| Testas | Ką tikrina |
+|---|---|
+| `test_block_100000` | 80 baitų ir hash mainnet blokui 100000 |
+| `test_nonce_changes_hash` | nonce pakeitimas keičia hash |
+| `test_bad_hash_length_rejected` | ne 32 baitų maiša atmetama (`ValueError`), o ne tyliai „pataisoma“ |
+| `test_segwit_payment_sizes` | `13_raw.hex` → weight/vsize/txid/wtxid = `14_decoded.json` |
+| `test_legacy_sizes` | legacy: base = total, weight = 4·size, txid = wtxid |
+| `test_fee_matches_wallet` | 282 sat = \|MIF `gettransaction.fee`\| |
+| `test_sats_rejects_float_and_extra_precision` | `float` ir > 8 skaitmenų sumos atmetamos |
+
+### 8.6 Išvados
+
+1. Python per `RawProxy` pasiekia tą patį regtest mazgą kaip `bitcoin-cli` (`chain=regtest`, 18443, cookie).
+2. Mokestis **282 sat** apskaičiuotas iš ankstesnės išvesties vertės ir sutampa su pinigine bei su coinbase surinktais mokesčiais. Tarifas 2,00 sat/vB.
+3. Gavėjas yra išvestis `n = 1` – nustatyta pagal adresą, ne pagal poziciją.
+4. SegWit ir legacy formulės `weight = 3·base + total`, `vsize = ceil(weight/4)` patvirtintos pačių serializuotais baitais; SegWit atveju `txid ≠ wtxid`, legacy – lygūs.
+5. Bloko 203 išvesčių suma 75 BTC apima grąžą ir coinbase; naujų monetų tik 25 BTC.
+6. Bloko antraštė savarankiškai atkurta baitas į baitą, hash sutampa, nonce pakeitimas jį keičia.
+
+---
+
+## 9. DI naudojimas
+
+README struktūrą ir paaiškinimus padėjo parengti Claude (Anthropic). 3 dalyje Claude parašė Python programas ir testus; jų rezultatai patikrinti nepriklausomai: savarankiškai apskaičiuoti weight/vsize/txid/wtxid ir antraštės hash lyginami su mazgo RPC atsakymais (`assert`), mokestis – su pinigine ir coinbase mokesčiais, antraštės funkcija – su žinomu mainnet bloko 100000 hash. Visos skaitinės reikšmės paimtos iš `evidence/` failų ir patikrintos rankiniu būdu: mokesčio suma (50 − 48,99999718 − 1 = 0,00000282), `weight`/`vsize` formulė ir laiko žymų konvertavimas.

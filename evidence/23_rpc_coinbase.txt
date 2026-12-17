@@ -1,0 +1,21 @@
+
+=== transakcija bc51c78a0a63fc68cb8a2022deb46ebc73ab0ca41f5b5189de7b98b966f405f2 ===
+blokas 37099648ec15e69d4e6df0b5055e25494cf32cc3cdea1db3635c4ba2aa0f1811, patvirtinimų 4
+txid  bc51c78a0a63fc68cb8a2022deb46ebc73ab0ca41f5b5189de7b98b966f405f2
+hash  37239944a9f4368802730ca1a972eea691333e803b6ddf181700fb5e5734e50d  (wtxid)
+version 2, locktime 202, size 169, vsize 142, weight 568
+
+Įvestys (vin): suma įvestyje nesaugoma, (txid, vout) rodo į ankstesnę išvestį
+  [0] coinbase 02cb0000: įprastų įvesčių nėra, mokesčio formulė netaikoma
+
+Išvestys (vout): gavėjas nustatomas pagal adresą, ne pagal n
+  [0] 25.00000282 BTC = 2500000282 sat, tipas witness_v0_keyhash, adresas bcrt1q0p85mrnvkl7y7hevpt06653zyfxukf5j3v63jg  -> MIF piniginė, etiketė ['mining']
+  [1] 0E-8 BTC = 0 sat, tipas nulldata, adresas (nėra address lauko)  -> -
+
+Mokestis: coinbase transakcijai neskaičiuojamas
+
+Dydžiai: base_size 133 (be witness), total_size 169
+  weight = 3*133 + 169 = 568 (RPC 568)
+  vsize = ceil(568/4) = 142 (RPC 142)
+  txid = SHA256d(be witness) SUTAMPA, wtxid = SHA256d(su witness) SUTAMPA
+  įvestys turi witness: True

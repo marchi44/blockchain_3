@@ -1,0 +1,16 @@
+blokas 37099648ec15e69d4e6df0b5055e25494cf32cc3cdea1db3635c4ba2aa0f1811, aukštis 203, transakcijų 2, size 472, weight 1453 / 4000000 WU
+  [0] bc51c78a0a63fc68cb8a2022deb46ebc73ab0ca41f5b5189de7b98b966f405f2 (coinbase): 2 išv., 2500000282 sat = 25.00000282 BTC
+  [1] 31d6a064823592c347d15f17c3c5a9d823fb41cd83365d2641aa606ef7c0e4c4 (įprasta): 2 išv., 4999999718 sat = 49.99999718 BTC
+Visų išvesčių suma: 7500000000 sat = 75.00000000 BTC
+  Ši suma apima coinbase ir grąžą, todėl tai nėra naujų monetų ar ekonominių mokėjimų apimtis.
+  coinbase 2500000282 sat = subsidija 2500000000 + bloko mokesčiai 282 sat
+
+=== Antraštės atkūrimas ===
+mano 80 baitų: 0000003080a327629fe10c36edd435a1e742642d4f7e1e15d672fcba920d120c563a027155d96cfc5da43a6d33525672a59986d022c7bbae78cf831a940e92ab335349589d9e236bffff7f2000000000
+RPC raw:       0000003080a327629fe10c36edd435a1e742642d4f7e1e15d672fcba920d120c563a027155d96cfc5da43a6d33525672a59986d022c7bbae78cf831a940e92ab335349589d9e236bffff7f2000000000
+baitai SUTAMPA (ilgis 80)
+SHA256d apverstas: 37099648ec15e69d4e6df0b5055e25494cf32cc3cdea1db3635c4ba2aa0f1811
+RPC hash:          37099648ec15e69d4e6df0b5055e25494cf32cc3cdea1db3635c4ba2aa0f1811  -> SUTAMPA
+nonce+1 -> e523df3e299e8e7f8297bed60d173edda15f68a1d3d3a08178ff585e067d9adf  (pasikeitė: True)
+PoW: hash <= target (207fffff -> 7fffff0000000000000000000000000000000000000000000000000000000000): True
+Tai hash atkūrimo patikra, ne viso bloko galiojimo įrodymas.

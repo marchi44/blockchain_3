@@ -1,0 +1,12 @@
+stebėjimo laikas:       2026-12-17 09:16:06 UTC
+datadir:                C:/Users/marchi/bitcoin-regtest-mif
+chain:                  regtest
+blocks:                 206
+headers:                206
+initialblockdownload:   False
+bestblockhash:          777ce8a3eb5dd1cce46f6ffa38fa80a2136ce66a34aaa63a7b824d65d58ea3cf
+paskutinio bloko laikas: 2026-12-17 09:12:27 UTC (senumas 219 s)
+programos versija:      310000 /Satoshi:31.0.0/
+ryšiai (connections):   0, networkactive=True
+
+0 ryšių: izoliuotas regtest mazgas nežino kitų mazgų, todėl tai ne gedimas. Blokai atsiranda tik po generatetoaddress, todėl paskutinis blokas gali būti senas.

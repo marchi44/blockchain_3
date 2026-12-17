@@ -1,0 +1,59 @@
+
+=== transakcija 31d6a064823592c347d15f17c3c5a9d823fb41cd83365d2641aa606ef7c0e4c4 ===
+blokas 37099648ec15e69d4e6df0b5055e25494cf32cc3cdea1db3635c4ba2aa0f1811, patvirtinimų 4
+txid  31d6a064823592c347d15f17c3c5a9d823fb41cd83365d2641aa606ef7c0e4c4
+hash  24a574462bf624a452947e8ea08556004dc5d6eb09a4f48968072ec76fbdbaba  (wtxid)
+version 2, locktime 202, size 222, vsize 141, weight 561
+
+Įvestys (vin): suma įvestyje nesaugoma, (txid, vout) rodo į ankstesnę išvestį
+  [0] 250824f584df1607677a489927ad5cd4fe5a160fd7341205fda09f1002c2af88:0  sequence 4294967293
+       scriptSig: ''  txinwitness: 2 elem. ['304402203899d46c5511ea45aeb8317633620372b952b0f6855d109b5899d756acc0e4bc02206c685374a45cb1b849c4d9ef2e0957aaa6567928b24570c0437960725b6557b401', '03f67947cbcdb7a7b0a294b9fbf4e2ccaf5240c77062a65366097c0be412e8f320']
+       vertė: 5000000000 sat (50.00000000 BTC)  <- ankstesnė tx: MIF gettransaction -> decoderawtransaction vout[0]
+
+Išvestys (vout): gavėjas nustatomas pagal adresą, ne pagal n
+  [0] 48.99999718 BTC = 4899999718 sat, tipas witness_v0_keyhash, adresas bcrt1qzujfvf2wspshq3vlkj79z6fq0kwdk2tu2psj8h  -> MIF piniginė, etiketė -
+  [1] 1.00000000 BTC = 100000000 sat, tipas witness_v0_keyhash, adresas bcrt1q2kkyhjkyx9c5mv08npp4whj73gjsdfyal5dhm0  -> student piniginė, etiketė ['payment']
+
+Mokestis: 5000000000 - 4999999718 = 282 sat (0.00000282 BTC); tarifas 282/141 vB = 2.00 sat/vB
+  patikra su MIF gettransaction.fee = -0.00000282: SUTAMPA
+
+Dydžiai: base_size 113 (be witness), total_size 222
+  weight = 3*113 + 222 = 561 (RPC 561)
+  vsize = ceil(561/4) = 141 (RPC 141)
+  txid = SHA256d(be witness) SUTAMPA, wtxid = SHA256d(su witness) SUTAMPA
+  įvestys turi witness: True
+
+=== transakcija 85b308fd192672cb057405fb1ff6f79fec7e45e788449515bb7dcac9df82ab5d ===
+blokas 777ce8a3eb5dd1cce46f6ffa38fa80a2136ce66a34aaa63a7b824d65d58ea3cf, patvirtinimų 1
+txid  85b308fd192672cb057405fb1ff6f79fec7e45e788449515bb7dcac9df82ab5d
+hash  85b308fd192672cb057405fb1ff6f79fec7e45e788449515bb7dcac9df82ab5d  (wtxid)
+version 2, locktime 205, size 225, vsize 225, weight 900
+
+Įvestys (vin): suma įvestyje nesaugoma, (txid, vout) rodo į ankstesnę išvestį
+  [0] 1a054ab5033a4d54b8300bb1a57a76cd13dcd466c80bbd006a165b8f2eaa257f:1  sequence 4294967293
+       scriptSig: '47304402205e39e998dbf6e05933e0d79fb027fdb6223f6d4c14ffc4f39eaafd0b57c8171a02201d85367e27e559e80f72e71e26956f6f068fe4d3fc04ec0564c6f162e710c89601210294679f23bade02de3f822cc0690629556aa1e0e31676e34e341af22fffdcdce7'  txinwitness: 0 elem. []
+       vertė: 50000000 sat (0.50000000 BTC)  <- ankstesnė tx: MIF gettransaction -> decoderawtransaction vout[1]
+
+Išvestys (vout): gavėjas nustatomas pagal adresą, ne pagal n
+  [0] 0.09999550 BTC = 9999550 sat, tipas pubkeyhash, adresas mv3WebF3R5JLs2zMYmRiEuKoMzVe4y8xXC  -> student piniginė, etiketė -
+  [1] 0.40000000 BTC = 40000000 sat, tipas pubkeyhash, adresas n1jggaRYh73NuxHxKrCAHK6BixpEJbbbmR  -> MIF piniginė, etiketė ['legacy-out']
+
+Mokestis: 50000000 - 49999550 = 450 sat (0.00000450 BTC); tarifas 450/225 vB = 2.00 sat/vB
+  patikra su student gettransaction.fee = -0.00000450: SUTAMPA
+
+Dydžiai: base_size 225 (be witness), total_size 225
+  weight = 3*225 + 225 = 900 (RPC 900)
+  vsize = ceil(900/4) = 225 (RPC 225)
+  txid = SHA256d(be witness) SUTAMPA, wtxid = SHA256d(su witness) SUTAMPA
+  įvestys turi witness: False
+
+=== Legacy ir SegWit palyginimas ===
+txid        SegWit mokėjimas: 31d6a064823592c347d1  legacy (P2PKH): 85b308fd192672cb0574
+hash        SegWit mokėjimas: 24a574462bf624a45294  legacy (P2PKH): 85b308fd192672cb0574
+size        SegWit mokėjimas: 222                   legacy (P2PKH): 225                 
+base_size   SegWit mokėjimas: 113                   legacy (P2PKH): 225                 
+vsize       SegWit mokėjimas: 141                   legacy (P2PKH): 225                 
+weight      SegWit mokėjimas: 561                   legacy (P2PKH): 900                 
+witness     SegWit mokėjimas: True                  legacy (P2PKH): False               
+scriptSig   SegWit mokėjimas:                       legacy (P2PKH): 47304402205e39e998db
+fee         SegWit mokėjimas: 282                   legacy (P2PKH): 450                 
