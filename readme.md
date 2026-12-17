@@ -95,18 +95,6 @@ rcli getnetworkinfo ->:
   ],
   "relayfee": 0.00000100,
   "incrementalfee": 0.00000100,
-  "localaddresses": [
-    {
-      "address": "2a00:809:38b:6d3d:30e1:b6a5:6195:6d1a",
-      "port": 18444,
-      "score": 1
-    },
-    {
-      "address": "2a00:809:38b:6d3d:dce3:8d12:6c46:2acd",
-      "port": 18444,
-      "score": 1
-    }
-  ],
   "warnings": [
   ]
 }
